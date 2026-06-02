@@ -25,8 +25,15 @@ is shadowed, not overwritten. (`/etc/resolv.conf` is irrelevant on macOS —
   Meshnet, Threat Protection, and Custom DNS were all already OFF — the bug
   was a background connection left in a non-routing state.
 - **Tailscale** — `io.tailscale.ipn.macsys` + system extension. Injects
-  `100.100.100.100` (MagicDNS) on `utun4`. Benign: it forwards to upstream
-  (verified `ping`/`curl` work with it on top). Left running.
+  `100.100.100.100` (MagicDNS) as resolver #1 on `utun4`. Usually forwards to
+  upstream fine, BUT it re-asserts itself as resolver #1 on **every network
+  change**, and during a hotspot→Wi-Fi flip MagicDNS can choke before it
+  re-establishes upstream — this is the "DNS breaks every time I switch
+  networks" symptom (separate from the NordVPN one above). **Permanent fix:**
+  `/Applications/Tailscale.app/Contents/MacOS/Tailscale set --accept-dns=false`
+  — takes Tailscale out of the DNS path (resolver #1 stays 8.8.8.8/1.1.1.1 on
+  all networks) while keeping the tunnel up (devices still reachable by their
+  `100.x` IPs). Reversible with `--accept-dns=true`. Applied 2026-06-02.
 - **`com.dashboards.tunnel`** — user LaunchAgent in `~/Library/LaunchAgents`
   (likely the trading-automation tunnel). Was not running. Left alone.
 
