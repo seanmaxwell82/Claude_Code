@@ -1,0 +1,36 @@
+name: Shell lint
+
+# Runs on every push and PR. Leaves a pass/fail check on the PR that you can
+# refer to later — no one needs to watch it live.
+on:
+  push:
+  pull_request:
+
+jobs:
+  shellcheck:
+    name: Syntax + shellcheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bash syntax check (*.sh)
+        run: |
+          shopt -s nullglob
+          fail=0
+          for f in $(git ls-files '*.sh'); do
+            echo "::group::bash -n $f"
+            bash -n "$f" || fail=1
+            echo "::endgroup::"
+          done
+          exit $fail
+
+      - name: shellcheck (*.sh)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y shellcheck
+          fail=0
+          for f in $(git ls-files '*.sh'); do
+            echo "::group::shellcheck $f"
+            shellcheck -S warning "$f" || fail=1
+            echo "::endgroup::"
+          done
+          exit $fail
